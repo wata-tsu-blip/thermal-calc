@@ -1,0 +1,607 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>積層構造 熱抵抗計算ツール</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding 20px;
+        }
+        
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 15px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            overflow hidden;
+        }
+        
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding 30px;
+            text-align: center;
+        }
+        
+        .header h1 {
+            font-size 28px;
+            margin-bottom: 10px;
+        }
+        
+        .header p {
+            opacity 0.9;
+            font-size: 14px;
+        }
+        
+        .content {
+            display grid;
+            grid-template-columns 1fr 1fr;
+            gap: 30px;
+            padding: 30px;
+        }
+        
+        .input-section, .output-section {
+            background: #f8f9fa;
+            padding: 25px;
+            border-radius: 10px;
+        }
+        
+        .section-title {
+            font-size 20px;
+            font-weight: bold;
+            margin-bottom: 20px;
+            color: #333;
+            border-bottom: 3px solid #667eea;
+            padding-bottom: 10px;
+        }
+        
+        .layer-control {
+            margin-bottom: 20px;
+            display flex;
+            gap: 10px;
+            align-items: center;
+        }
+        
+        .layer-control label {
+            font-weight bold;
+            color: #555;
+        }
+        
+        .layer-control input {
+            padding 8px 12px;
+            border: 2px solid #ddd;
+            border-radius: 5px;
+            width: 80px;
+            font-size: 14px;
+        }
+        
+        .layer-control button {
+            padding 8px 20px;
+            background: #667eea;
+            color: white;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-weight bold;
+            transition background 0.3s;
+        }
+        
+        .layer-control button:hover {
+            background: #5568d3;
+        }
+        
+        .layers-container {
+            max-height: 400px;
+            overflow-y: auto;
+            margin-bottom: 20px;
+        }
+        
+        .layer-item {
+            background: white;
+            padding: 15px;
+            margin-bottom: 15px;
+            border-radius: 8px;
+            border-left: 4px solid #667eea;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+        }
+        
+        .layer-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 10px;
+        }
+        
+        .layer-title {
+            font-weight bold;
+            color: #667eea;
+            display flex;
+            align-items center;
+            gap: 10px;
+            flex 1;
+        }
+        
+        .layer-name-input {
+            padding 5px 10px;
+            border 1px solid #ddd;
+            border-radius: 4px;
+            font-size: 14px;
+            font-weight bold;
+            color #667eea;
+            flex: 1;
+            max-width: 150px;
+        }
+        
+        .layer-name-input:focus {
+            outline none;
+            border-color #667eea;
+        }
+        
+        .color-indicator {
+            width: 20px;
+            height: 20px;
+            border-radius 3px;
+            border: 2px solid #ddd;
+        }
+        
+        .delete-btn {
+            background: #ff4757;
+            color: white;
+            border: none;
+            padding 5px 12px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 12px;
+        }
+        
+        .delete-btn:hover {
+            background: #ee5a6f;
+        }
+        
+        .layer-inputs {
+            display: grid;
+            grid-template-columns 1fr 1fr;
+            gap: 10px;
+        }
+        
+        .input-group {
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+        }
+        
+        .input-group label {
+            font-size 12px;
+            color #666;
+            font-weight: 500;
+        }
+        
+        .input-group input {
+            padding: 8px;
+            border: 1px solid #ddd;
+            border-radius 4px;
+            font-size: 14px;
+        }
+        
+        .input-group inputfocus {
+            outline: none;
+            border-color: #667eea;
+        }
+        
+        .calculate-btn {
+            width 100%;
+            padding: 15px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color white;
+            border: none;
+            border-radius: 8px;
+            font-size 16px;
+            font-weight: bold;
+            cursor pointer;
+            transition: transform 0.2s;
+        }
+        
+        .calculate-btn:hover {
+            transform: translateY(-2px);
+        }
+        
+        .result-box {
+            background: white;
+            padding: 20px;
+            border-radius: 8px;
+            margin-bottom 20px;
+            text-align: center;
+        }
+        
+        .result-label {
+            font-size: 14px;
+            color: #666;
+            margin-bottom: 10px;
+        }
+        
+        .result-value {
+            font-size: 32px;
+            font-weight: bold;
+            color: #667eea;
+        }
+        
+        .result-unit {
+            font-size 16px;
+            color: #999;
+        }
+        
+        .diagram-container {
+            background: white;
+            padding: 20px;
+            border-radius: 8px;
+            margin-bottom 20px;
+            text-align: center;
+        }
+        
+        #layerDiagram {
+            max-width: 100%;
+            height: auto;
+        }
+        
+        .export-buttons {
+            display: grid;
+            grid-template-columns 1fr 1fr;
+            gap: 10px;
+        }
+        
+        .export-btn {
+            padding: 12px;
+            border 2px solid #667eea;
+            background: white;
+            color: #667eea;
+            border-radius: 6px;
+            cursor: pointer;
+            font-weight bold;
+            transition: all 0.3s;
+        }
+        
+        .export-btn:hover {
+            background: #667eea;
+            color: white;
+        }
+        
+        @media (max-width: 768px) {
+            .content {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🔥 積層構造 熱抵抗計算ツール</h1>
+            <p>各層のパラメータを入力して、総熱抵抗を計算します</p>
+        </div>
+        
+        <div class="content">
+            <!-- 入力セクション -->
+            <div class="input-section">
+                <h2 class="section-title">📝 入力パラメータ</h2>
+                
+                <div class="layer-control">
+                    <label>層数</label>
+                    <input type="number" id="layerCount" value="3" min="1" max="10">
+                    <button id="updateBtn">更新</button>
+                </div>
+                
+                <div class="layers-container" id="layersContainer">
+                    <!-- 動的に生成される層の入力フォーム -->
+                </div>
+                
+                <button class="calculate-btn" id="calculateBtn">🧮 計算実行</button>
+            </div>
+            
+            <!-- 出力セクション -->
+            <div class="output-section">
+                <h2 class="section-title">📊 計算結果</h2>
+                
+                <div class="result-box">
+                    <div class="result-label">総熱抵抗 (Rth)</div>
+                    <div class="result-value">
+                        <span id="resultValue">-</span>
+                        <span class="result-unit">K/W</span>
+                    </div>
+                </div>
+                
+                <div class="diagram-container">
+                    <svg id="layerDiagram" width="400" height="300" viewBox="0 0 400 300">
+                        <text x="200" y="150" text-anchor="middle" fill="#ccc" font-size="16">
+                            計算実行後に模式図が表示されます
+                        </text>
+                    </svg>
+                </div>
+                
+                <div class="export-buttons">
+                    <button class="export-btn" id="exportCSVBtn">📄 CSV出力</button>
+                    <button class="export-btn" id="exportSVGBtn">🖼️ SVG保存</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        var colors = [
+            '#FF6B6B', '#4ECDC4', '#45B7D1', '#FFA07A', 
+            '#98D8C8', '#F7DC6F', '#BB8FCE', '#85C1E2',
+            '#F8B739', '#52B788'
+        ];
+        
+        var layers = [];
+        
+        // 初期化
+        window.onload = function() {
+            updateLayers();
+            
+            // イベントリスナーを設定
+            document.getElementById('updateBtn').addEventListener('click', updateLayers);
+            document.getElementById('calculateBtn').addEventListener('click', calculate);
+            document.getElementById('exportCSVBtn').addEventListener('click', exportCSV);
+            document.getElementById('exportSVGBtn').addEventListener('click', exportSVG);
+        };
+        
+        // 層数の更新
+        function updateLayers() {
+            var count = parseInt(document.getElementById('layerCount').value);
+            var container = document.getElementById('layersContainer');
+            container.innerHTML = '';
+            
+            layers = [];
+            
+            for (var i = 0; i < count; i++) {
+                layers.push({
+                    name: 'Layer ' + (i + 1),
+                    thickness: i === 0 ? 1.0 : 0.5,
+                    area :  100,
+                    conductivity: i === 0 ? 150  :0.5,
+                    color : colors[i % colors.length]
+                });
+                
+                createLayerElement(i, count);
+            }
+        }
+        
+        // 層の要素を作成
+        function createLayerElement(i, count) {
+            var container = document.getElementById('layersContainer');
+            var layerDiv = document.createElement('div');
+            layerDiv.className = 'layer-item';
+            layerDiv.id = 'layer-' + i;
+            
+            var html = '';
+            html += '<div class="layer-header">';
+            html += '<div class="layer-title">';
+            html += '<div class="color-indicator" style="background-color: ' + colors[i % colors.length] + '"></div>';
+            html += '<input type="text" class="layer-name-input" value="' + layers[i].name + '" id="name-' + i + '" placeholder="層の名前">';
+            html += '</div>';
+            if (count > 1) {
+                html += '<button class="delete-btn" onclick="deleteLayer(' + i + ')">削除</button>';
+            }
+            html += '</div>';
+            html += '<div class="layer-inputs">';
+            html += '<div class="input-group">';
+            html += '<label>厚み (mm)</label>';
+            html += '<input type="number" step="0.1" value="' + layers[i].thickness + '" id="thickness-' + i + '">';
+            html += '</div>';
+            html += '<div class="input-group">';
+            html += '<label>面積 (mm²)</label>';
+            html += '<input type="number" step="1" value="' + layers[i].area + '" id="area-' + i + '">';
+            html += '</div>';
+            html += '<div class="input-group">';
+            html += '<label>熱伝導率 (W/m·K)</label>';
+            html += '<input type="number" step="0.1" value="' + layers[i].conductivity + '" id="conductivity-' + i + '">';
+            html += '</div>';
+            html += '</div>';
+            
+            layerDiv.innerHTML = html;
+            container.appendChild(layerDiv);
+            
+            // イベントリスナーを追加 - Layer名
+            document.getElementById('name-' + i).addEventListener('change', function(e) {
+                var index = parseInt(e.target.id.split('-')[1]);
+                layers[index].name = e.target.value;
+            });
+            
+            // イベントリスナーを追加 - 厚み
+            document.getElementById('thickness-' + i).addEventListener('change', function(e) {
+                var index = parseInt(e.target.id.split('-')[1]);
+                layers[index].thickness = parseFloat(e.target.value);
+            });
+            
+            // イベントリスナーを追加 - 面積
+            document.getElementById('area-' + i).addEventListener('change', function(e) {
+                var index = parseInt(e.target.id.split('-')[1]);
+                layers[index].area = parseFloat(e.target.value);
+            });
+            
+            // イベントリスナーを追加 - 熱伝導率
+            document.getElementById('conductivity-' + i).addEventListener('change', function(e) {
+                var index = parseInt(e.target.id.split('-')[1]);
+                layers[index].conductivity = parseFloat(e.target.value);
+            });
+        }
+        
+        // 層の削除
+        function deleteLayer(index) {
+            document.getElementById('layerCount').value = layers.length - 1;
+            updateLayers();
+        }
+        
+        // 熱抵抗の計算（K/W単位系）
+        function calculate() {
+            var totalRth = 0;
+            
+            // 各層の熱抵抗を計算
+            // Rth = L / (λ × A)
+            // L: mm → m (÷1000)
+            // A mm² → m² (÷1000000)
+            // λ: W/(m·K)
+            // 結果: K/W
+            for (var i = 0; i < layers.length; i++) {
+                var layer = layers[i];
+                var thicknessM = layer.thickness / 1000; // mm → m
+                var areaM2 = layer.area / 1000000; // mm² → m²
+                var rth = thicknessM / (layer.conductivity * areaM2);
+                totalRth += rth;
+            }
+            
+            // 結果の表示
+            document.getElementById('resultValue').textContent = totalRth.toFixed(6);
+            
+            // 模式図の描画
+            drawDiagram();
+        }
+        
+        // 積層構造の模式図を描画
+        function drawDiagram() {
+            var svg = document.getElementById('layerDiagram');
+            svg.innerHTML = '';
+            
+            var width = 400;
+            var height = 300;
+            var padding = 40;
+            var diagramWidth = 200;
+            var diagramHeight = height - 2 * padding;
+            
+            // 総厚みを計算
+            var totalThickness = 0;
+            for (var i = 0; i < layers.length; i++) {
+                totalThickness += layers[i].thickness;
+            }
+            
+            var currentY = padding;
+            
+            // 各層を描画
+            for (var i = 0; i < layers.length; i++) {
+                var layer = layers[i];
+                var layerHeight = (layer.thickness / totalThickness) * diagramHeight;
+                
+                // 層の矩形
+                var rect = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
+                rect.setAttribute('x', (width - diagramWidth) / 2);
+                rect.setAttribute('y', currentY);
+                rect.setAttribute('width', diagramWidth);
+                rect.setAttribute('height', layerHeight);
+                rect.setAttribute('fill', layer.color);
+                rect.setAttribute('stroke', '#333');
+                rect.setAttribute('stroke-width', '2');
+                svg.appendChild(rect);
+                
+                // 層のラベル（カスタム名を使用）
+                var text = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+                text.setAttribute('x', (width - diagramWidth) / 2 + diagramWidth + 15);
+                text.setAttribute('y', currentY + layerHeight / 2);
+                text.setAttribute('alignment-baseline', 'middle');
+                text.setAttribute('font-size', '12');
+                text.setAttribute('fill', '#333');
+                text.textContent = layer.name;
+                svg.appendChild(text);
+                
+                // 厚みのラベル
+                var thicknessText = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+                thicknessText.setAttribute('x', (width - diagramWidth) / 2 + diagramWidth + 15);
+                thicknessText.setAttribute('y', currentY + layerHeight / 2 + 15);
+                thicknessText.setAttribute('alignment-baseline', 'middle');
+                thicknessText.setAttribute('font-size', '10');
+                thicknessText.setAttribute('fill', '#666');
+                thicknessText.textContent = layer.thickness + 'mm';
+                svg.appendChild(thicknessText);
+                
+                currentY += layerHeight;
+            }
+            
+            // 矢印（熱流方向）
+            var arrowX = (width - diagramWidth) / 2 - 30;
+            
+            var arrow = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+            arrow.setAttribute('x1', arrowX);
+            arrow.setAttribute('y1', padding);
+            arrow.setAttribute('x2', arrowX);
+            arrow.setAttribute('y2', height - padding);
+            arrow.setAttribute('stroke', '#ff6b6b');
+            arrow.setAttribute('stroke-width', '3');
+            arrow.setAttribute('marker-end', 'url(#arrowhead)');
+            svg.appendChild(arrow);
+            
+            // 矢印の先端
+            var defs = document.createElementNS('http://www.w3.org/2000/svg', 'defs');
+            var marker = document.createElementNS('http://www.w3.org/2000/svg', 'marker');
+            marker.setAttribute('id', 'arrowhead');
+            marker.setAttribute('markerWidth', '10');
+            marker.setAttribute('markerHeight', '10');
+            marker.setAttribute('refX', '5');
+            marker.setAttribute('refY', '3');
+            marker.setAttribute('orient', 'auto');
+            var polygon = document.createElementNS('http://www.w3.org/2000/svg', 'polygon');
+            polygon.setAttribute('points', '0 0, 10 3, 0 6');
+            polygon.setAttribute('fill', '#ff6b6b');
+            marker.appendChild(polygon);
+            defs.appendChild(marker);
+            svg.insertBefore(defs, svg.firstChild);
+            
+            // 熱流のラベル
+            var heatLabel = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+            heatLabel.setAttribute('x', arrowX - 5);
+            heatLabel.setAttribute('y', padding - 10);
+            heatLabel.setAttribute('text-anchor', 'middle');
+            heatLabel.setAttribute('font-size', '12');
+            heatLabel.setAttribute('fill', '#ff6b6b');
+            heatLabel.setAttribute('font-weight', 'bold');
+            heatLabel.textContent = '熱流';
+            svg.appendChild(heatLabel);
+        }
+        
+        // CSV出力
+        function exportCSV() {
+            var csv = 'Layer,Thickness(mm),Area(mm²),Conductivity(W/m·K),Rth(K/W)\n';
+            
+            var totalRth = 0;
+            for (var i = 0; i < layers.length; i++) {
+                var layer = layers[i];
+                var thicknessM = layer.thickness / 1000;
+                var areaM2 = layer.area / 1000000;
+                var rth = thicknessM / (layer.conductivity * areaM2);
+                totalRth += rth;
+                csv += '"' + layer.name + '",' + layer.thickness + ',' + layer.area + ',' + layer.conductivity + ',' + rth.toFixed(6) + '\n';
+            }
+            
+            csv += '\nTotal Rth,' + totalRth.toFixed(6);
+            
+            var blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+            var link = document.createElement('a');
+            link.href = URL.createObjectURL(blob);
+            link.download = 'thermal_resistance_result.csv';
+            link.click();
+        }
+        
+        // SVG出力
+        function exportSVG() {
+            var svg = document.getElementById('layerDiagram');
+            var serializer = new XMLSerializer();
+            var svgString = serializer.serializeToString(svg);
+            
+            var blob = new Blob([svgString], { type: 'image/svg+xml;charset=utf-8' });
+            var link = document.createElement('a');
+            link.href = URL.createObjectURL(blob);
+            link.download = 'layer_diagram.svg';
+            link.click();
+        }
+    </script>
+</body>
+</html>
