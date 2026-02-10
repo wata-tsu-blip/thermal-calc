@@ -1,0 +1,389 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>半導体Tj(ジャンクション温度)計算ツール</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding 20px;
+            display flex;
+            justify-content center;
+            align-items center;
+        }
+
+        .container {
+            background: white;
+            border-radius 16px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            padding: 40px;
+            max-width: 600px;
+            width: 100%;
+        }
+
+        h1 {
+            color #333;
+            margin-bottom: 10px;
+            font-size: 28px;
+            text-align: center;
+        }
+
+        .subtitle {
+            color: #666;
+            text-align: center;
+            margin-bottom: 30px;
+            font-size: 14px;
+        }
+
+        .calculation-mode {
+            display flex;
+            gap: 10px;
+            margin-bottom: 30px;
+            background: #f5f5f5;
+            padding 5px;
+            border-radius: 8px;
+        }
+
+        .mode-btn {
+            flex 1;
+            padding: 12px;
+            border: none;
+            background: transparent;
+            cursor pointer;
+            border-radius: 6px;
+            font-weight 600;
+            transition: all 0.3s;
+            color #666;
+        }
+
+        .mode-btn.active {
+            background: white;
+            color: #667eea;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+        }
+
+        .input-group {
+            margin-bottom 25px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 8px;
+            color #333;
+            font-weight: 600;
+            font-size: 14px;
+        }
+
+        .label-description {
+            font-size: 12px;
+            color: #888;
+            font-weight 400;
+            margin-left 4px;
+        }
+
+        input {
+            width: 100%;
+            padding: 12px 16px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            font-size: 16px;
+            transition: all 0.3s;
+        }
+
+        input:focus {
+            outline: none;
+            border-color: #667eea;
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+        }
+
+        .calculate-btn {
+            width: 100%;
+            padding: 16px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color white;
+            border: none;
+            border-radius: 8px;
+            font-size 18px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.2s;
+            margin-top: 10px;
+        }
+
+        .calculate-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 20px rgba(102, 126, 234, 0.4);
+        }
+
+        .calculate-btn:active {
+            transform translateY(0);
+        }
+
+        .result {
+            margin-top: 30px;
+            padding: 25px;
+            background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+            border-radius: 12px;
+            display none;
+        }
+
+        .result.show {
+            display: block;
+            animation slideIn 0.4s ease;
+        }
+
+        @keyframes slideIn {
+            from {
+                opacity 0;
+                transform: translateY(-10px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .result-title {
+            font-size: 16px;
+            color #666;
+            margin-bottom: 10px;
+            font-weight: 600;
+        }
+
+        .result-value {
+            font-size: 36px;
+            color #333;
+            font-weight: 700;
+            margin-bottom: 15px;
+        }
+
+        .result-warning {
+            padding 12px;
+            border-radius 8px;
+            font-size: 14px;
+            margin-top 15px;
+        }
+
+        .warning-safe {
+            background: #d4edda;
+            color: #155724;
+            border-left 4px solid #28a745;
+        }
+
+        .warning-caution {
+            background: #fff3cd;
+            color: #856404;
+            border-left 4px solid #ffc107;
+        }
+
+        .warning-danger {
+            background: #f8d7da;
+            color: #721c24;
+            border-left: 4px solid #dc3545;
+        }
+
+        .formula {
+            margin-top: 20px;
+            padding: 15px;
+            background: #f9f9f9;
+            border-radius: 8px;
+            font-size: 13px;
+            color #555;
+        }
+
+        .formula-title {
+            font-weight: 600;
+            margin-bottom: 8px;
+            color: #333;
+        }
+
+        .hidden {
+            display: none;
+        }
+
+        .reference {
+            margin-top: 30px;
+            padding: 15px;
+            background: #f0f0f0;
+            border-radius 8px;
+            font-size: 12px;
+            color: #666;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>半導体 Tj 計算ツール</h1>
+        <p class="subtitle">ジャンクション温度計算</p>
+
+        <div class="calculation-mode">
+            <button class="mode-btn active" data-mode="ambient">周囲温度から計算</button>
+            <button class="mode-btn" data-mode="case">ケース温度から計算</button>
+        </div>
+
+        <div id="ambientMode">
+            <div class="input-group">
+                <label>Ta <span class="label-description">周囲温度 (°C)</span></label>
+                <input type="number" id="ta" placeholder="例: 25" step="0.1">
+            </div>
+
+            <div class="input-group">
+                <label>Rth(j-a) <span class="label-description">熱抵抗 ジャンクション-周囲 (°C/W)</span></label>
+                <input type="number" id="rth_ja" placeholder="例: 50" step="0.1">
+            </div>
+
+            <div class="input-group">
+                <label>Pd <span class="label-description">電力損失 (W)</span></label>
+                <input type="number" id="pd_ambient" placeholder="例: 2.5" step="0.01">
+            </div>
+        </div>
+
+        <div id="caseMode" class="hidden">
+            <div class="input-group">
+                <label>Tc <span class="label-description">ケース温度 (°C)</span></label>
+                <input type="number" id="tc" placeholder="例: 50" step="0.1">
+            </div>
+
+            <div class="input-group">
+                <label>Rth(j-c) <span class="label-description">熱抵抗 ジャンクション-ケース (°C/W)</span></label>
+                <input type="number" id="rth_jc" placeholder="例: 1.5" step="0.1">
+            </div>
+
+            <div class="input-group">
+                <label>Pd <span class="label-description">電力損失 (W)</span></label>
+                <input type="number" id="pd_case" placeholder="例: 2.5" step="0.01">
+            </div>
+        </div>
+
+        <div class="input-group">
+            <label>Tj(max) <span class="label-description">最大許容ジャンクション温度 (°C) [オプション]</span></label>
+            <input type="number" id="tj_max" placeholder="例 150" step="1" value="150">
+        </div>
+
+        <button class="calculate-btn" onclick="calculateTj()">Tj を計算</button>
+
+        <div class="result" id="result">
+            <div class="result-title">計算結果</div>
+            <div class="result-value" id="tjValue">-</div>
+            <div class="formula">
+                <div class="formula-title">使用した計算式:</div>
+                <div id="formulaUsed"></div>
+            </div>
+            <div id="warning"></div>
+        </div>
+
+        <div class="reference">
+            <strong>参考:</strong> Infineon Application Note AN-1059J<br>
+            <small>Tj = Ta + (Rth(j-a) × Pd) または Tj = Tc + (Rth(j-c) × Pd)</small>
+        </div>
+    </div>
+
+    <script>
+        // モード切り替え
+        const modeBtns = document.querySelectorAll('.mode-btn');
+        const ambientMode = document.getElementById('ambientMode');
+        const caseMode = document.getElementById('caseMode');
+        let currentMode = 'ambient';
+
+        modeBtns.forEach(btn => {
+            btn.addEventListener('click', () => {
+                modeBtns.forEach(b => b.classList.remove('active'));
+                btn.classList.add('active');
+                currentMode = btn.dataset.mode;
+
+                if (currentMode === 'ambient') {
+                    ambientMode.classList.remove('hidden');
+                    caseMode.classList.add('hidden');
+                } else {
+                    ambientMode.classList.add('hidden');
+                    caseMode.classList.remove('hidden');
+                }
+
+                document.getElementById('result').classList.remove('show');
+            });
+        });
+
+        function calculateTj() {
+            let tj, formula, baseTemp, rth, pd;
+
+            if (currentMode === 'ambient') {
+                const ta = parseFloat(document.getElementById('ta').value);
+                const rth_ja = parseFloat(document.getElementById('rth_ja').value);
+                pd = parseFloat(document.getElementById('pd_ambient').value);
+
+                if (isNaN(ta) || isNaN(rth_ja) || isNaN(pd)) {
+                    alert('すべての値を入力してください');
+                    return;
+                }
+
+                tj = ta + (rth_ja * pd);
+                formula = `Tj = Ta + (Rth(j-a) × Pd)<br>Tj = ${ta} + (${rth_ja} × ${pd})<br>Tj = ${tj.toFixed(2)} °C`;
+                baseTemp = ta;
+                rth = rth_ja;
+            } else {
+                const tc = parseFloat(document.getElementById('tc').value);
+                const rth_jc = parseFloat(document.getElementById('rth_jc').value);
+                pd = parseFloat(document.getElementById('pd_case').value);
+
+                if (isNaN(tc) || isNaN(rth_jc) || isNaN(pd)) {
+                    alert('すべての値を入力してください');
+                    return;
+                }
+
+                tj = tc + (rth_jc * pd);
+                formula = `Tj = Tc + (Rth(j-c) × Pd)<br>Tj = ${tc} + (${rth_jc} × ${pd})<br>Tj = ${tj.toFixed(2)} °C`;
+                baseTemp = tc;
+                rth = rth_jc;
+            }
+
+            const tj_max = parseFloat(document.getElementById('tj_max').value);
+
+            // 結果表示
+            document.getElementById('tjValue').textContent = tj.toFixed(2) + ' °C';
+            document.getElementById('formulaUsed').innerHTML = formula;
+
+            // 警告表示
+            const warningDiv = document.getElementById('warning');
+            if (!isNaN(tj_max)) {
+                const margin = tj_max - tj;
+                let warningClass, warningText;
+
+                if (margin > 25) {
+                    warningClass = 'warning-safe';
+                    warningText = `✓ 安全範囲内です (余裕: ${margin.toFixed(1)}°C)`;
+                } else if (margin > 0) {
+                    warningClass = 'warning-caution';
+                    warningText = `⚠ 最大温度に近づいています (余裕: ${margin.toFixed(1)}°C)`;
+                } else {
+                    warningClass = 'warning-danger';
+                    warningText = `✗ 最大温度を超過しています (超過: ${Math.abs(margin).toFixed(1)}°C)`;
+                }
+
+                warningDiv.innerHTML = `<div class="result-warning ${warningClass}">${warningText}</div>`;
+            } else {
+                warningDiv.innerHTML = '';
+            }
+
+            document.getElementById('result').classList.add('show');
+        }
+
+        // Enterキーでも計算できるように
+        document.querySelectorAll('input').forEach(input => {
+            input.addEventListener('keypress', (e) => {
+                if (e.key === 'Enter') {
+                    calculateTj();
+                }
+            });
+        });
+    </script>
+</body>
+</html>
